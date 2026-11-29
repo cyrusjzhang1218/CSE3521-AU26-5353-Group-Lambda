@@ -58,7 +58,7 @@ The check evaluates every saved model against `data/model_metrics.csv` and fails
 
 ## Web Application
 
-The app is in `app/app.py`. Enter a review and, optionally, a review summary, then select **Analyze sentiment**. The four sample-review buttons load example reviews.
+The app is in `app/app.py`. Enter a review and, optionally, a review summary, then select **Analyze sentiment**. The four sample-review buttons load example reviews. Use **Clear** to reset the review and summary; submitting empty review text shows a prompt instead of running predictions. The interface follows Streamlit's selected light or dark theme.
 
 | Tab | What it shows |
 |---|---|
