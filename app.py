@@ -160,20 +160,22 @@ for column, sample in zip(sample_columns, SAMPLE_REVIEWS):
             st.session_state["review_text"] = sample["text"]
             st.session_state["review_summary"] = sample["summary"]
 
-review_label_column, clear_column = st.columns(
-    [0.88, 0.12], vertical_alignment="center"
-)
-with review_label_column:
-    st.markdown("**Review text**")
-with clear_column:
-    st.button(
-        "Clear",
-        key="clear_review",
-        help="Clear the review and its summary",
-        on_click=clear_review,
-        type="secondary",
-        width="content",
+review_header_columns = st.columns(4)
+with review_header_columns[0]:
+    review_label_column, clear_column = st.columns(
+        [1.2, 1], vertical_alignment="center"
     )
+    with review_label_column:
+        st.markdown("**Review text**")
+    with clear_column:
+        st.button(
+            "Clear",
+            key="clear_review",
+            help="Clear the review and its summary",
+            on_click=clear_review,
+            type="secondary",
+            width="stretch",
+        )
 review_text = st.text_area(
     "Review text",
     height=135,
