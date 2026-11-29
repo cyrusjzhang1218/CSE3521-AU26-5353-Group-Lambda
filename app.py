@@ -77,7 +77,7 @@ SAMPLE_REVIEWS = [
         "text": "I wanted to like this coffee but it was not good at all, very bitter.",
     },
 ]
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parent
 
 
 @st.cache_resource

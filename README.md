@@ -43,10 +43,10 @@ python -m pip install -r requirements.txt
 
 3. Start the app from the repository root:
 ```
-streamlit run app/app.py
+streamlit run app.py
 ```
 
-   Then open http://localhost:8501. If the `streamlit` command is not found on Windows, use `python -m streamlit run app/app.py`. Stop the app with Ctrl+C.
+   Then open http://localhost:8501. If the `streamlit` command is not found on Windows, use `python -m streamlit run app.py`. Stop the app with Ctrl+C.
 
 Before deploying changed models or app code, run the held-out test-set check from the repository root:
 
@@ -58,7 +58,7 @@ The check evaluates every saved model against `data/model_metrics.csv` and fails
 
 ## Web Application
 
-The app is in `app/app.py`. Enter a review and, optionally, a review summary, then select **Analyze sentiment**. The four sample-review buttons load example reviews. Use **Clear** to reset the review and summary; submitting empty review text shows a prompt instead of running predictions. The interface follows Streamlit's selected light or dark theme.
+The app is in `app.py`. Enter a review and, optionally, a review summary, then select **Analyze sentiment**. The four sample-review buttons load example reviews. Use **Clear** to reset the review and summary; submitting empty review text shows a prompt instead of running predictions. The interface follows Streamlit's selected light or dark theme.
 
 | Tab | What it shows |
 |---|---|
@@ -80,7 +80,7 @@ Each model must receive text in the same format it was trained on, and must be p
 | `lr_tfidf` | Logistic Regression, TF-IDF | once, then the review text |
 | `fnn_tfidf` | Feedforward Neural Network, TF-IDF | twice, then the review text |
 
-The `MODELS` list at the top of `app/app.py` stores these settings. If a model is retrained with a different input format, update it there.
+The `MODELS` list at the top of `app.py` stores these settings. If a model is retrained with a different input format, update it there.
 
 ## Dataset
 
@@ -163,7 +163,7 @@ Run all commands from the repository root, because the scripts use relative path
 - Naive Bayes: set `featureRep` at the top of `code/NBModel.py` to `"BoW"` or `"TF-IDF"`, then run `python code/NBModel.py`.
 - Logistic Regression: run `python code/LRModel.py 1` for BoW or `python code/LRModel.py 2` for TF-IDF.
 - Feedforward NN: run `python code/FNNModel.py`. It also writes `fnn_learning_curves.png`, which shows training loss and validation accuracy. Training duration varies by machine.
-Retrained files overwrite the corresponding files in `models/`. If you change how a model's input text is built, update the `MODELS` list in `app/app.py` to match.
+Retrained files overwrite the corresponding files in `models/`. If you change how a model's input text is built, update the `MODELS` list in `app.py` to match.
 
 ### FNN Training and Validation Loss Experiment
 
@@ -183,7 +183,7 @@ Training loss decreased while validation loss increased after the early epochs, 
 
 | Path | Contents |
 |---|---|
-| `app/app.py` | Streamlit application |
+| `app.py` | Streamlit application |
 | `scripts/check_model_metrics.py` | Checks saved-model metrics against the held-out test split and metrics CSV |
 | `data/model_metrics.csv` | Expected held-out test metrics for all five models |
 | `code/NBModel.py` | Naive Bayes training and evaluation |
