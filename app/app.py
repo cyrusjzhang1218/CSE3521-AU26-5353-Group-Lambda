@@ -91,26 +91,49 @@ def load_prediction_models():
     }
 
 
+def clear_review():
+    st.session_state["review_text"] = ""
+    st.session_state["review_summary"] = ""
+
+
 st.markdown(
     """
     <style>
     .stApp {
-        background:
-            radial-gradient(ellipse at 12% 0%, rgba(34, 120, 103, 0.10), transparent 34%),
-            #f6f8f7;
+        background-color: transparent;
+        background-image: radial-gradient(
+            ellipse at 12% 0%,
+            color-mix(in srgb, currentColor 5%, transparent),
+            transparent 34%
+        );
+        color: inherit;
     }
     [data-testid="stHeader"] { background: transparent; }
-    .block-container { max-width: 1120px; padding-top: 2.4rem; }
+    .block-container {
+        max-width: 1120px;
+        padding: 2.4rem 2rem 3rem;
+    }
     h1 { letter-spacing: -0.035em; }
     div[data-testid="stMetric"] {
-        background: #f4f8f6;
-        border: 1px solid #e1ebe6;
+        background: color-mix(in srgb, currentColor 3%, transparent);
+        border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
         border-radius: 12px;
         padding: 12px 14px;
+        color: inherit;
     }
     div.stButton > button {
         border-radius: 10px;
         font-weight: 600;
+        transition: transform 120ms ease, border-color 120ms ease;
+    }
+    div.stButton > button:hover {
+        transform: translateY(-1px);
+    }
+    div.stButton > button[kind="secondary"] {
+        border-color: color-mix(in srgb, currentColor 20%, transparent);
+    }
+    @media (max-width: 720px) {
+        .block-container { padding: 1.5rem 1rem 2rem; }
     }
     </style>
     """,
@@ -131,24 +154,50 @@ for column, sample in zip(sample_columns, SAMPLE_REVIEWS):
         if st.button(
             sample["button"],
             key=f"sample_{sample['button']}",
+            type="secondary",
             width="stretch",
         ):
             st.session_state["review_text"] = sample["text"]
             st.session_state["review_summary"] = sample["summary"]
 
+review_label_column, clear_column = st.columns(
+    [0.88, 0.12], vertical_alignment="center"
+)
+with review_label_column:
+    st.markdown("**Review text**")
+with clear_column:
+    st.button(
+        "Clear",
+        key="clear_review",
+        help="Clear the review and its summary",
+        on_click=clear_review,
+        type="secondary",
+        width="content",
+    )
+review_text = st.text_area(
+    "Review text",
+    height=135,
+    key="review_text",
+    placeholder="What did the customer think about the product?",
+    label_visibility="collapsed",
+)
+
 with st.form("review_form"):
-    review_text = st.text_area(
-        "Review text",
-        height=135,
-        key="review_text",
-        placeholder="What did the customer think about the product?",
+    summary_column, analyze_column = st.columns(
+        [0.78, 0.22], vertical_alignment="bottom"
     )
-    review_summary = st.text_input(
-        "Review summary (optional)",
-        key="review_summary",
-        placeholder="A short headline, if available",
-    )
-    analyze = st.form_submit_button("Analyze sentiment", type="primary")
+    with summary_column:
+        review_summary = st.text_input(
+            "Review summary (optional)",
+            key="review_summary",
+            placeholder="A short headline, if available",
+        )
+    with analyze_column:
+        analyze = st.form_submit_button(
+            "Analyze sentiment",
+            type="primary",
+            width="stretch",
+        )
 
 predict_tab, comparison_tab, about_tab = st.tabs(
     ["Predictions", "Model comparison", "About"]
