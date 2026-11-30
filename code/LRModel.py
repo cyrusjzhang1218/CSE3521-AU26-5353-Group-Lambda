@@ -1,4 +1,3 @@
-import os
 import joblib
 import sys
 import pandas as pd
@@ -36,33 +35,6 @@ def build_features(train_data, test_data, vocab, feature_rep):
 	train_features = vectorizer.fit_transform(train_data["CombinedText"])
 	test_features = vectorizer.transform(test_data["CombinedText"])
 	return vectorizer, train_features, test_features
-
-#Model comparison CSV Export
-def exportModelScores(modelName, featureRep, yTest, yPred, trainTime):
-    report = classification_report(yTest, yPred, output_dict = True)
-    tn, fp, fn, tp = confusion_matrix(yTest, yPred, labels = [0, 1]).ravel()
-
-    row = pd.DataFrame([{
-        "Model": modelName,
-        "Representation": featureRep,
-        "Train_Time_seconds": round(trainTime, 2),
-        "Accuracy": round(accuracy_score(yTest, yPred), 4),
-        "Precision": round(precision_score(yTest, yPred), 4),
-        "Recall": round(recall_score(yTest, yPred), 4),
-        "F1_Score": round(f1_score(yTest, yPred), 4),
-        "Neg_Precision": round(report["0"]["precision"], 4),
-        "Neg_Recall": round(report["0"]["recall"], 4),
-        "Neg_F1": round(report["0"]["f1-score"], 4),
-        "TN": tn,
-        "FP": fp,
-        "FN": fn,
-        "TP": tp,
-    }])
-	
-    csvPath = "model_comparison.csv"
-    fileExists = os.path.isfile(csvPath)
-    row.to_csv(csvPath, mode = "a", header = not fileExists, index = False) 
-
 
 def main():
 	# Read argument to decide feature representation
@@ -114,8 +86,6 @@ def main():
 	joblib.dump(vectorizer, f"models/lr_{tag}_vectorizer.joblib")
 
 	print(f"Exported Logistic Regression ({feature_rep}) model and vectorizer.")
-
-	exportModelScores("Logistic Regression", feature_rep, test_data["Sentiment"], predictions, time_passed)
 
 if __name__ == "__main__":
 	main()

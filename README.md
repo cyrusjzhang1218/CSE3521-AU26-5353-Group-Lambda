@@ -104,7 +104,7 @@ Group Lambda uses a 50,000-review sample generated from the original dataset usi
 - `UsuableData_20%.xlsx`: the held-out test split
 - `BoW_0.1%Removed_filtered.xlsx`: the filtered vocabulary used by the Naive Bayes and Logistic Regression models
 
-The existing processed Excel files are sufficient to reproduce the M3 training runs. The original Kaggle dataset is needed only to reconstruct the sample and preprocessing from scratch.
+The existing processed Excel files are sufficient to reproduce the M4 training runs. The original Kaggle dataset is needed only to reconstruct the sample and preprocessing from scratch.
 
 
 ## Models

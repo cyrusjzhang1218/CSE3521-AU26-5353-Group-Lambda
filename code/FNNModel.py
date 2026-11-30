@@ -4,6 +4,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.neural_network import MLPClassifier
+from sklearn.metrics import log_loss
 from sklearn.metrics import (
     accuracy_score,
     precision_score,
@@ -12,6 +13,23 @@ from sklearn.metrics import (
     confusion_matrix,
     classification_report,
 )
+
+class TrackedMLPClassifier(MLPClassifier):
+
+    def _update_no_improvement_count(self, early_stopping, X, y, sample_weight):
+        # Let scikit-learn perform its original early-stopping logic
+        super()._update_no_improvement_count(
+            early_stopping, X, y, sample_weight
+        )
+
+        # Record validation loss after each epoch
+        if early_stopping:
+            if not hasattr(self, "validation_losses_"):
+                self.validation_losses_ = []
+
+            probabilities = self.predict_proba(X)
+            loss = log_loss(y, probabilities, labels=self.classes_)
+            self.validation_losses_.append(loss)
 
 featureRep = "TF-IDF"
 
@@ -44,7 +62,7 @@ xTest = vectorizer.transform(testingData["combinedText"])
 yTest = testingData["Sentiment"]
 
 #Configure and Train FNN
-fnnModel = MLPClassifier(
+fnnModel = TrackedMLPClassifier(
     hidden_layer_sizes = (32,), #single hidden layer with 32 neurons
     activation = "relu", #ReLU activation function
     solver = "adam", #Adam optimizer
@@ -96,7 +114,8 @@ ax1.set_xlabel("Epoch")
 ax1.set_ylabel("Training Loss", color = "b")
 ax1.tick_params(axis = "y", labelcolor = "b")
 
-#MLPClassifier tracks validation accuracy instead of validation loss
+# TrackedMLPClassifier keeps the original validation accuracy
+# and also records validation loss after each epoch
 ax2 = ax1.twinx() #second y axis
 ax2.plot(epochs, fnnModel.validation_scores_, "r--s", label = "Validation Accuracy")
 ax2.set_ylabel("Validation Accuracy", color = "r")
@@ -105,14 +124,34 @@ ax2.tick_params(axis = "y", labelcolor = "r")
 plt.title(f"FNN Training Loss & Validation Accuracy ({featureRep})")
 fig.tight_layout()
 plt.savefig("fnn_learning_curves.png", dpi = 300)
+plt.close()
 print("\nSaved learning curve plot to 'fnn_learning_curves.png'")
 
 
+# Plot Training and Validation Loss Curves
+plt.figure(figsize = (8, 5))
+
+plt.plot(epochs, fnnModel.loss_curve_, "b-o", label = "Training Loss")
+plt.plot(epochs, fnnModel.validation_losses_, "r--s", label = "Validation Loss")
+
+plt.xlabel("Epoch")
+plt.ylabel("Loss")
+plt.title(f"FNN Training and Validation Loss ({featureRep})")
+plt.legend()
+plt.grid(True, alpha = 0.3)
+plt.tight_layout()
+
+plt.savefig("fnn_loss_experiment.png", dpi = 300)
+plt.close()
+
+print("\nSaved graph to 'fnn_loss_experiment.png'")
 
 # Export Model & Vectorizer for the Streamlit App
-export = "y"
+export = "n"
 
 if export.lower() == "y":
-    joblib.dump(fnnModel, "models/fnn_tfidf_model.joblib")
-    joblib.dump(vectorizer, "models/fnn_tfidf_vectorizer.joblib")
+    deploymentModel = MLPClassifier(**fnnModel.get_params())
+    deploymentModel.__dict__.update(vars(fnnModel))
 
+    joblib.dump(deploymentModel, "models/fnn_tfidf_model.joblib")
+    joblib.dump(vectorizer, "models/fnn_tfidf_vectorizer.joblib")
