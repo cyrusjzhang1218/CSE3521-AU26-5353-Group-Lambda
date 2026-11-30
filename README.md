@@ -25,7 +25,7 @@ The Streamlit application allows users to submit review text, optionally include
 
 ## Quick Start
 
-These steps run the Streamlit app locally. Trained models are located in `models/`, so retraining is not required to run the app.
+These steps run the Streamlit app locally. Python 3.13 is recommended (tested locally with Python 3.13.17). Trained models are located in `models/`, so retraining is not required to run the app.
 
 1. Clone the repository and enter the project directory:
 
@@ -157,6 +157,9 @@ The FNN achieves the highest test accuracy (95.52%) and positive sentiment F1 sc
   on the test set, limiting its independence as a final estimate.
 - TF-IDF features are fitted before the internal FNN validation
   split, introducing potential preprocessing leakage.
+- Logistic Regression's TF-IDF features are fitted before
+  cross-validation, introducing potential preprocessing leakage
+  between validation folds.  
 - Negative reviews are harder to catch than positive ones. Recall on negative reviews is about 0.81 for the FNN and 0.66 to 0.68 for Logistic Regression. Only about 16% of labeled reviews are negative, so overall accuracy alone does not fully describe performance.
 - Reviews with mixed sentiment and reviews that use negation were the main error patterns found in the Milestone 2 error analysis.
 - Naive Bayes with TF-IDF predicts almost every review as positive, so it misses most negative reviews.
@@ -190,16 +193,16 @@ The script generates two figures:
 - `fnn_learning_curves.png`: Training loss and validation accuracy.
 - `fnn_loss_experiment.png`: Training and validation loss.
 
-Naive Bayes and Logistic Regression automatically export their
-trained models and vectorizers to the models/ directory.
-
 All three training scripts automatically export their trained
 models and vectorizers to the `models/` directory.
 The FNN uses a tracked MLPClassifier subclass during training
 but exports a standard MLPClassifier for Streamlit compatibility.
 
-Retraining may overwrite existing model files and graphs.
-Use the pinned dependency versions in requirements.txt.
+Retraining overwrites existing model and vectorizer files.
+The FNN script also regenerates both training graphs.
+Use the pinned dependency versions in `requirements.txt`.
+Results and training times may vary across software versions
+and hardware environments.
 
 After exporting models, run:
 
@@ -245,7 +248,7 @@ The notebooks are not required to run the Streamlit application.
 | `data/model_metrics.csv` | Expected held-out test metrics for all five models |
 | `code/NBModel.py` | Naive Bayes training and evaluation |
 | `code/LRModel.py` | Logistic Regression training and evaluation |
-| `code/FNNModel.py` | FNN training, evaluation, loss curves, and optional model export |
+| `code/FNNModel.py` | FNN training, evaluation, loss curves, and model export |
 | `data/` | Cleaned train and test splits and the filtered vocabulary |
 | `models/` | Saved model and vectorizer files (`.joblib`) |
 | `requirements.txt` | Python dependencies with pinned versions |
