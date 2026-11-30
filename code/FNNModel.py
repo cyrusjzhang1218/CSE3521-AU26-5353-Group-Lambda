@@ -34,7 +34,7 @@ testingData = prepareBinaryData(testDataFile)
 #Vectorize features
 vectorizer = TfidfVectorizer(
     ngram_range = (1, 2), #captures 2-word phrases like "not good"
-    max_features = 15000, #keeps top 10k most informative unigrams + bigrams
+    max_features = 20000, #keeps top 20k most informative unigrams + bigrams
     sublinear_tf = True #scales word frequencies logarithmically
 )
 xTrain = vectorizer.fit_transform(trainingData["combinedText"])

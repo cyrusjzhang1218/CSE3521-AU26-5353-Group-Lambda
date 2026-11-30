@@ -1,3 +1,4 @@
+import os
 import pandas as pd
 import numpy as np
 import joblib
@@ -60,7 +61,7 @@ startTime = time.perf_counter()
 nbModel.fit(xTrain, yTrain)
 endTime = time.perf_counter()
 
-trainingTime = endTime - startTime
+trainTime = endTime - startTime
 
 
 ###Testing model
@@ -86,7 +87,7 @@ print(f"Accuracy:  {accuracy_score(yTest, yPred):.4f}")
 print(f"Precision: {precision_score(yTest, yPred):.4f}")
 print(f"Recall:    {recall_score(yTest, yPred):.4f}")
 print(f"F1-Score:  {f1_score(yTest, yPred):.4f}")
-print(f"Training Time: {trainingTime:.6f} seconds")
+print(f"Training Time: {trainTime:.6f} seconds")
 
 labels = [0, 1]
 labelNames = ["Negative (0)", "Positive (1)"]
@@ -114,20 +115,21 @@ print("Positive:", ", ".join(featureNames[top10PosIdx]))
 print("Negative:", ", ".join(featureNames[top10NegIdx]))
 
 #Error Analysis
+disp = False
 
+if disp:
+    testingData = testingData.reset_index(drop = True) #resets testing index to allign with predictions, since dropping 3 stars can leave gaps
+    testingData["Predicted"] = yPred
+    misclassified = testingData[testingData["Sentiment"] != testingData["Predicted"]] #get all incorrect predictions
 
-testingData = testingData.reset_index(drop = True) #resets testing index to allign with predictions, since dropping 3 stars can leave gaps
-testingData["Predicted"] = yPred
-misclassified = testingData[testingData["Sentiment"] != testingData["Predicted"]] #get all incorrect predictions
-
-print(f"\n--- Sample Misclassified Reviews ({len(misclassified)} total errors out of {len(testingData)}) ---")
-for index, row in misclassified.head(5).iterrows(): #get 5 misclassified reviews
-    #rename to words
-    actualStr = "Positive" if row["Sentiment"] == 1 else "Negative" 
-    predStr = "Positive" if row["Predicted"] == 1 else "Negative"
-    #display results
-    print(f"[Actual: {actualStr} ({int(row['Score'])} stars) | Predicted: {predStr}]")
-    print(f"Review: {row['combinedText'][:250]}...\n") #truncate review to 250 characters for display
+    print(f"\n--- Sample Misclassified Reviews ({len(misclassified)} total errors out of {len(testingData)}) ---")
+    for index, row in misclassified.head(5).iterrows(): #get 5 misclassified reviews
+        #rename to words
+        actualStr = "Positive" if row["Sentiment"] == 1 else "Negative" 
+        predStr = "Positive" if row["Predicted"] == 1 else "Negative"
+        #display results
+        print(f"[Actual: {actualStr} ({int(row['Score'])} stars) | Predicted: {predStr}]")
+        print(f"Review: {row['combinedText'][:250]}...\n") #truncate review to 250 characters for display
 
 
 #Prevent NotFittedError in Streamlit
@@ -139,3 +141,31 @@ tag = "bow" if featureRep == "BoW" else "tfidf"
 joblib.dump(nbModel, f"models/nb_{tag}_model.joblib")
 joblib.dump(vectorizer, f"models/nb_{tag}_vectorizer.joblib")
 print("Saved model and vectorizer to models/ directory.")
+
+#Model comparison CSV Export
+def exportModelScores(modelName, featureRep, yTest, yPred, trainTime):
+    report = classification_report(yTest, yPred, output_dict = True)
+    tn, fp, fn, tp = confusion_matrix(yTest, yPred, labels = [0, 1]).ravel()
+
+    row = pd.DataFrame([{
+        "Model": modelName,
+        "Representation": featureRep,
+        "Train_Time_seconds": round(trainTime, 2),
+        "Accuracy": round(accuracy_score(yTest, yPred), 4),
+        "Precision": round(precision_score(yTest, yPred), 4),
+        "Recall": round(recall_score(yTest, yPred), 4),
+        "F1_Score": round(f1_score(yTest, yPred), 4),
+        "Neg_Precision": round(report["0"]["precision"], 4),
+        "Neg_Recall": round(report["0"]["recall"], 4),
+        "Neg_F1": round(report["0"]["f1-score"], 4),
+        "TN": tn,
+        "FP": fp,
+        "FN": fn,
+        "TP": tp,
+    }])
+
+    csvPath = "model_comparison.csv"
+    fileExists = os.path.isfile(csvPath)
+    row.to_csv(csvPath, mode = "a", header = not fileExists, index = False) 
+
+exportModelScores("Multinomial NB", featureRep, yTest, yPred, trainTime)

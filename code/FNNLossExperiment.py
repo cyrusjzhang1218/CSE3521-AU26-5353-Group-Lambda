@@ -1,3 +1,4 @@
+import os
 import time
 import joblib
 import pandas as pd
@@ -106,7 +107,7 @@ print(pd.DataFrame(cm, index = labelNames, columns = labelNames))
 print("\nDetailed Classification Report:")
 print(classification_report(yTest, yPred, target_names = labelNames))
 
-# Plot Training and Validation Loss Curves
+#Plot Training and Validation Loss Curves
 epochs = range(1, len(fnnModel.loss_curve_) + 1)
 
 plt.figure(figsize=(8, 5))
@@ -128,9 +129,39 @@ print("\nSaved graph to 'fnn_loss_experiment.png'")
 
 
 
-# Export Model & Vectorizer for the Streamlit App
+#Export Model & Vectorizer for the Streamlit App
 export = "y"
 
 if export.lower() == "y":
     joblib.dump(fnnModel, "models/fnn_tfidf_model.joblib")
     joblib.dump(vectorizer, "models/fnn_tfidf_vectorizer.joblib")
+
+
+
+#Model comparison CSV Export
+def exportModelScores(modelName, featureRep, yTest, yPred, trainTime):
+    report = classification_report(yTest, yPred, output_dict = True)
+    tn, fp, fn, tp = confusion_matrix(yTest, yPred, labels = [0, 1]).ravel()
+
+    row = pd.DataFrame([{
+        "Model": modelName,
+        "Representation": featureRep,
+        "Train_Time_seconds": round(trainTime, 2),
+        "Accuracy": round(accuracy_score(yTest, yPred), 4),
+        "Precision": round(precision_score(yTest, yPred), 4),
+        "Recall": round(recall_score(yTest, yPred), 4),
+        "F1_Score": round(f1_score(yTest, yPred), 4),
+        "Neg_Precision": round(report["0"]["precision"], 4),
+        "Neg_Recall": round(report["0"]["recall"], 4),
+        "Neg_F1": round(report["0"]["f1-score"], 4),
+        "TN": tn,
+        "FP": fp,
+        "FN": fn,
+        "TP": tp,
+    }])
+
+    csvPath = "model_comparison.csv"
+    fileExists = os.path.isfile(csvPath)
+    row.to_csv(csvPath, mode = "a", header = not fileExists, index = False) 
+
+exportModelScores("FNN", featureRep, yTest, yPred, trainTime)
