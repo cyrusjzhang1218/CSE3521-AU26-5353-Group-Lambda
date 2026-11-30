@@ -35,20 +35,22 @@ These steps run the Streamlit app locally. Trained models are located in `models
    ```
 
 2. Install dependencies:
-```
-python -m pip install -r requirements.txt
-```
 
-   The saved models were created with scikit-learn 1.9.1. Use the pinned versions in `requirements.txt`, because a different scikit-learn version can fail to load them or change predictions.
+   ```bash
+   python -m pip install -r requirements.txt
+   ```
+
+   The saved models were created with scikit-learn 1.9.1. Use the pinned versions in `requirements.txt` to ensure compatibility.
 
 3. Start the app from the repository root:
-```
-streamlit run app.py
-```
 
-   Then open http://localhost:8501. If the `streamlit` command is not found on Windows, use `python -m streamlit run app.py`. Stop the app with Ctrl+C.
+   ```bash
+   python -m streamlit run app.py
+   ```
 
-Before every deployment, run the held-out test-set check from the repository root:
+   Then open http://localhost:8501. Stop the app with Ctrl+C.
+
+Before every deployment, run the test-set verification from the repository root:
 
 ```bash
 python -m scripts.check_model_metrics
@@ -151,6 +153,10 @@ The FNN achieves the highest test accuracy (95.52%) and positive sentiment F1 sc
 
 **Known limitations**
 
+- FNN hyperparameter exploration included repeated evaluation
+  on the test set, limiting its independence as a final estimate.
+- TF-IDF features are fitted before the internal FNN validation
+  split, introducing potential preprocessing leakage.
 - Negative reviews are harder to catch than positive ones. Recall on negative reviews is about 0.81 for the FNN and 0.66 to 0.68 for Logistic Regression. Only about 16% of labeled reviews are negative, so overall accuracy alone does not fully describe performance.
 - Reviews with mixed sentiment and reviews that use negation were the main error patterns found in the Milestone 2 error analysis.
 - Naive Bayes with TF-IDF predicts almost every review as positive, so it misses most negative reviews.
@@ -158,26 +164,77 @@ The FNN achieves the highest test accuracy (95.52%) and positive sentiment F1 sc
 
 ## Retraining the Models
 
-Run all commands from the repository root, because the scripts use relative paths. The `models/` folder must exist. Each script prints its test results and saves the model and vectorizer to `models/`.
+Run all commands from the repository root. Install the
+dependencies from requirements.txt before retraining.
 
-- Naive Bayes: set `featureRep` at the top of `code/NBModel.py` to `"BoW"` or `"TF-IDF"`, then run `python code/NBModel.py`.
-- Logistic Regression: run `python code/LRModel.py 1` for BoW or `python code/LRModel.py 2` for TF-IDF.
-- Feedforward NN: run `python code/FNNModel.py`. It uses the finalized 32-unit, alpha 0.004, batch-size 128, and 20,000-feature configuration, and writes `fnn_learning_curves.png`, which shows training loss and validation accuracy. Training duration varies by machine.
-Retrained files overwrite the corresponding files in `models/`. If you change how a model's input text is built, update the `MODELS` list in `app.py` to match.
+### Naive Bayes
 
-### FNN Training and Validation Loss Experiment
+- BoW: `python code/NBModel.py 1`
+- TF-IDF: `python code/NBModel.py 2`
 
-To train the finalized FNN and generate its training/validation loss curve, run:
+### Logistic Regression
+
+- BoW: `python code/LRModel.py 1`
+- TF-IDF: `python code/LRModel.py 2`
+
+### Feedforward Neural Network
+
+Run `python code/FNNModel.py`.
+
+The FNN uses the finalized configuration of 32 hidden neurons,
+alpha = 0.004, batch size = 128, learning rate = 0.001,
+and a maximum of 20,000 TF-IDF features.
+
+The script generates two figures:
+
+- `fnn_learning_curves.png`: Training loss and validation accuracy.
+- `fnn_loss_experiment.png`: Training and validation loss.
+
+Naive Bayes and Logistic Regression automatically export their
+trained models and vectorizers to the models/ directory.
+
+All three training scripts automatically export their trained
+models and vectorizers to the `models/` directory.
+The FNN uses a tracked MLPClassifier subclass during training
+but exports a standard MLPClassifier for Streamlit compatibility.
+
+Retraining may overwrite existing model files and graphs.
+Use the pinned dependency versions in requirements.txt.
+
+After exporting models, run:
 
 ```bash
-python code/FNNLossExperiment.py
+python -m scripts.check_model_metrics
 ```
 
-The script uses the finalized FNN configuration, records validation cross entropy loss after each epoch, and saves the loss graph as `fnn_loss_experiment.png`. It also exports the FNN model and vectorizer used by the app. The final saved model stopped after eight epochs.
+The expected evaluation results are maintained separately in
+`data/model_metrics.csv`.
 
-The script uses an internal scikit-learn method, so use the pinned scikit-learn version in `requirements.txt`. The saved FNN uses a tracked `MLPClassifier` subclass; the app and metrics checker define a compatible class so `joblib` can load the export.
+## Jupyter Notebooks
 
-Training loss decreased while validation loss increased after the early epochs, suggesting signs of overfitting. Validation accuracy and validation loss measure different aspects of performance. Training loss also includes a regularization penalty, unlike the recorded validation loss.
+The `notebooks/` directory provides an interactive overview of
+data exploration, feature engineering, and model training.
+
+### Running the Notebooks
+
+1. Install the dependencies from `requirements.txt`.
+2. Install the Microsoft Python and Jupyter extensions in VS Code.
+3. Open a notebook (`.ipynb`) from the `notebooks/` directory.
+4. Select the appropriate Python kernel.
+5. If prompted to install Jupyter or ipykernel, follow the
+   installation prompt.
+6. Click **Run All** to execute the notebook.
+
+### Available Notebooks
+
+- `01_Data_Exploration.ipynb` — Dataset exploration and statistics.
+- `02_Feature_Engineering.ipynb` — Text preprocessing, BoW, and TF-IDF.
+- `03_Model_Training.ipynb` — Model training, evaluation, and verification.
+
+Retraining is disabled by default in the model training notebook
+to prevent overwriting the finalized models.
+
+The notebooks are not required to run the Streamlit application.
 
 ## Repository Structure
 
@@ -188,13 +245,15 @@ Training loss decreased while validation loss increased after the early epochs, 
 | `data/model_metrics.csv` | Expected held-out test metrics for all five models |
 | `code/NBModel.py` | Naive Bayes training and evaluation |
 | `code/LRModel.py` | Logistic Regression training and evaluation |
-| `code/FNNModel.py` | FNN training, evaluation, and model export |
-| `code/FNNLossExperiment.py` | FNN training and validation loss experiment |
+| `code/FNNModel.py` | FNN training, evaluation, loss curves, and optional model export |
 | `data/` | Cleaned train and test splits and the filtered vocabulary |
 | `models/` | Saved model and vectorizer files (`.joblib`) |
 | `requirements.txt` | Python dependencies with pinned versions |
 | `fnn_learning_curves.png` | FNN training loss and validation accuracy |
 | `fnn_loss_experiment.png` | FNN training and validation loss curves |
+| `.devcontainer/` | Development environment configuration |
+| `notebooks/` | Exploratory data analysis, feature engineering, and model training |
+| `report/` | Final project report and presentation slides |
 
 ## Project Milestones
 

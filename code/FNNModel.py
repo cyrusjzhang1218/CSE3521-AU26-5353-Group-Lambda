@@ -147,7 +147,7 @@ plt.close()
 print("\nSaved graph to 'fnn_loss_experiment.png'")
 
 # Export Model & Vectorizer for the Streamlit App
-export = "n"
+export = "y"
 
 if export.lower() == "y":
     deploymentModel = MLPClassifier(**fnnModel.get_params())
