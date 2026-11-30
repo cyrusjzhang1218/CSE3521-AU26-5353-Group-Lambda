@@ -34,7 +34,7 @@ testingData = prepareBinaryData(testDataFile)
 #Vectorize features
 vectorizer = TfidfVectorizer(
     ngram_range = (1, 2), #captures 2-word phrases like "not good"
-    max_features = 15000, #keeps top 10k most informative unigrams + bigrams
+    max_features = 20000, #keeps top 20k most informative unigrams + bigrams
     sublinear_tf = True #scales word frequencies logarithmically
 )
 xTrain = vectorizer.fit_transform(trainingData["combinedText"])
@@ -45,11 +45,11 @@ yTest = testingData["Sentiment"]
 
 #Configure and Train FNN
 fnnModel = MLPClassifier(
-    hidden_layer_sizes = (64,), #single hidden layer with 64 neurons
+    hidden_layer_sizes = (32,), #single hidden layer with 32 neurons
     activation = "relu", #ReLU activation function
     solver = "adam", #Adam optimizer
-    alpha = 1e-3, #L2 regularization to prevent overfitting
-    batch_size = 32, #mini-batch size for gradient descent, 32 is best accuracy but takes longer to train
+    alpha = 0.004, #L2 regularization to prevent overfitting
+    batch_size = 128, #mini-batch size for gradient descent
     learning_rate_init = 1e-3, #initial learning rate for Adam optimizer
     max_iter = 20, #max epochs, early stopping will usually halt sooner,
     early_stopping = True, #reverts to best model if validation score doesn't improve for n_iter_no_change epochs

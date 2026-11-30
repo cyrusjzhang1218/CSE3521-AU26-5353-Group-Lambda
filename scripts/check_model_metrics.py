@@ -3,10 +3,23 @@ from pathlib import Path
 
 import joblib
 import pandas as pd
-from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+)
+from sklearn.neural_network import MLPClassifier
+
+
+class TrackedMLPClassifier(MLPClassifier):
+    pass
+
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 METRIC_NAMES = ("accuracy", "precision", "recall", "f1")
+CONFUSION_MATRIX_NAMES = ("tn", "fp", "fn", "tp")
 MODELS = [
     {"key": "nb_bow", "summary_repeats": 2},
     {"key": "nb_tfidf", "summary_repeats": 2},
@@ -21,7 +34,7 @@ def build_model_input(review_text: str, review_summary: str, summary_repeats: in
     return (f"{summary} " * summary_repeats + review_text.strip()).strip()
 
 
-def load_expected_metrics() -> dict[str, dict[str, float]]:
+def load_expected_metrics() -> dict[str, dict[str, float | int]]:
     metrics_path = PROJECT_ROOT / "data" / "model_metrics.csv"
     with metrics_path.open(newline="", encoding="utf-8") as metrics_file:
         rows = list(csv.DictReader(metrics_file))
@@ -37,6 +50,9 @@ def load_expected_metrics() -> dict[str, dict[str, float]]:
         expected[model_key] = {
             metric: float(row[metric]) for metric in METRIC_NAMES
         }
+        expected[model_key].update(
+            {name: int(row[name]) for name in CONFUSION_MATRIX_NAMES}
+        )
 
     configured_keys = {model["key"] for model in MODELS}
     if expected.keys() != configured_keys:
@@ -90,6 +106,13 @@ def main() -> int:
             "recall": recall_score(test_labels, predictions, zero_division=0),
             "f1": f1_score(test_labels, predictions, zero_division=0),
         }
+        actual_confusion = {
+            name: int(count)
+            for name, count in zip(
+                CONFUSION_MATRIX_NAMES,
+                confusion_matrix(test_labels, predictions, labels=[0, 1]).ravel(),
+            )
+        }
 
         mismatches = []
         for metric, actual in actual_metrics.items():
@@ -98,6 +121,10 @@ def main() -> int:
                 mismatches.append(
                     f"{metric}: expected {expected:.4f}, got {actual:.4f}"
                 )
+        for name, actual in actual_confusion.items():
+            expected = expected_metrics[model_key][name]
+            if int(actual) != expected:
+                mismatches.append(f"{name}: expected {expected}, got {actual}")
 
         if mismatches:
             failures.append(f"{model_key}: " + "; ".join(mismatches))
@@ -106,14 +133,17 @@ def main() -> int:
                 f"{metric}={actual_metrics[metric]:.4f}"
                 for metric in METRIC_NAMES
             )
-            print(f"PASS {model_key}: {formatted}")
+            print(f"PASS {model_key}: {formatted}, confusion={actual_confusion}")
 
     if failures:
         for failure in failures:
             print(f"FAIL {failure}")
         return 1
 
-    print(f"All {len(MODELS)} models match the metrics CSV to 4 decimal places.")
+    print(
+        f"All {len(MODELS)} models match the metrics CSV to 4 decimal places "
+        "and the confusion counts exactly."
+    )
     return 0
 
 
