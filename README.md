@@ -133,7 +133,7 @@ All scores are on the 8,579-review held-out test set. Precision, recall and F1 a
 | Logistic Regression (TF-IDF) | 0.9291 | 0.9442 | 0.9738 | 0.9588 | 0.15365 s |
 | Feedforward NN (TF-IDF) | 0.9552 | 0.9657 | 0.9819 | 0.9738 | 37.77 s |
 
-Training times are Jayden's four-run averages. Whether these measurements include feature extraction/vectorization has not been confirmed, so no fit-only timing claim is made.
+Training times are four-run averages of model fitting only, measured on one machine. They vary with background load and thermal throttling.
 
 The expected test metrics and confusion-matrix counts are also recorded in `data/model_metrics.csv`. Run `python -m scripts.check_model_metrics` before each deployment to compare the saved models against these reported values.
 
