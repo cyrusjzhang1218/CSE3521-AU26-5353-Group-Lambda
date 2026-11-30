@@ -311,8 +311,7 @@ with comparison_tab:
         width="stretch",
     )
     st.caption(
-        "Training times are Jayden's four-run averages. Their timing scope has "
-        "not been confirmed."
+        "Training times are four-run averages of model fitting only, measured on one machine. They vary with background load and thermal throttling."
     )
 
     st.subheader("Metric comparison")
