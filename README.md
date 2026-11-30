@@ -127,13 +127,13 @@ All scores are on the 8,579-review held-out test set. Precision, recall and F1 a
 
 | Model | Accuracy | Precision | Recall | F1 | Training time |
 |---|---|---|---|---|---|
-| Naive Bayes (BoW) | 0.9193 | 0.9581 | 0.9460 | 0.9520 | 0.023 s |
-| Naive Bayes (TF-IDF) | 0.8875 | 0.8854 | 0.9960 | 0.9374 | 0.020 s |
-| Logistic Regression (BoW) | 0.9278 | 0.9396 | 0.9775 | 0.9582 | 0.159 s |
-| Logistic Regression (TF-IDF) | 0.9291 | 0.9442 | 0.9738 | 0.9588 | 0.124 s |
-| Feedforward NN (TF-IDF) | 0.9552 | 0.9657 | 0.9819 | 0.9738 | Not recorded |
+| Naive Bayes (BoW) | 0.9193 | 0.9581 | 0.9460 | 0.9520 | 0.032305 s |
+| Naive Bayes (TF-IDF) | 0.8875 | 0.8854 | 0.9960 | 0.9374 | 0.037224 s |
+| Logistic Regression (BoW) | 0.9278 | 0.9396 | 0.9775 | 0.9582 | 0.1373 s |
+| Logistic Regression (TF-IDF) | 0.9291 | 0.9442 | 0.9738 | 0.9588 | 0.15365 s |
+| Feedforward NN (TF-IDF) | 0.9552 | 0.9657 | 0.9819 | 0.9738 | 37.77 s |
 
-The four classical-model training times are the M3 report measurements. They measure model fitting only, excluding data loading, feature extraction, and hyperparameter tuning. The finalized FNN's fit time was not recorded; its earlier 190.50 s measurement belongs to an older model configuration and is not included.
+Training times are Jayden's four-run averages. Whether these measurements include feature extraction/vectorization has not been confirmed, so no fit-only timing claim is made.
 
 The expected test metrics and confusion-matrix counts are also recorded in `data/model_metrics.csv`. Run `python -m scripts.check_model_metrics` before each deployment to compare the saved models against these reported values.
 

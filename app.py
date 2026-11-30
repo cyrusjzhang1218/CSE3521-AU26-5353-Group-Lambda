@@ -311,8 +311,8 @@ with comparison_tab:
         width="stretch",
     )
     st.caption(
-        "Training times are reported M3 fit times for the four classical models. "
-        "The final FNN fit time was not recorded."
+        "Training times are Jayden's four-run averages. Their timing scope has "
+        "not been confirmed."
     )
 
     st.subheader("Metric comparison")
