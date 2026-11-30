@@ -48,13 +48,13 @@ streamlit run app.py
 
    Then open http://localhost:8501. If the `streamlit` command is not found on Windows, use `python -m streamlit run app.py`. Stop the app with Ctrl+C.
 
-Before deploying changed models or app code, run the held-out test-set check from the repository root:
+Before every deployment, run the held-out test-set check from the repository root:
 
 ```bash
 python -m scripts.check_model_metrics
 ```
 
-The check evaluates every saved model against `data/model_metrics.csv` and fails if a metric differs at four decimal places. Confirm that all five models pass before deploying.
+The check evaluates every saved model against `data/model_metrics.csv` and fails if a metric differs at four decimal places or a confusion-matrix count differs. Confirm that all five models pass before deploying.
 
 ## Web Application
 
@@ -63,7 +63,7 @@ The app is in `app.py`. Enter a review and, optionally, a review summary, then s
 | Tab | What it shows |
 |---|---|
 | Predictions | Results grouped by model family, with the predicted label (positive or negative), probability of positive sentiment, prediction confidence, and a one-line agreement summary |
-| Model comparison | The list of available models and the summary setting each one uses |
+| Model comparison | Held-out metrics, a score comparison chart, per-model confusion matrices, FNN loss curve, and available training times |
 | About | A short explanation of how the models process a review |
 
 All five saved models are used for each prediction. The review summary is optional; when provided, each model applies the summary repetition count used during training.
@@ -113,13 +113,13 @@ The existing processed Excel files are sufficient to reproduce the M3 training r
 
 - Bag of Words (BoW): word counts over a shared vocabulary of 3,716 words, built by removing infrequent words and common stopwords. Used by Naive Bayes and Logistic Regression.
 - TF-IDF: the same shared vocabulary, with words weighted by how distinctive they are across reviews. Used by Naive Bayes and Logistic Regression.
-- TF-IDF for the neural network: its own vectorizer with unigrams and bigrams, a maximum of 15,000 features (15,000 in the reported experiment), and sublinear term frequency.
+- TF-IDF for the neural network: its own vectorizer with unigrams and bigrams, a maximum of 20,000 features, and sublinear term frequency.
 
 **Models**
 
 - Naive Bayes: multinomial Naive Bayes with alpha = 1.0
 - Logistic Regression: the regularization strength C was chosen with 5-fold grid search over 0.01, 0.1, 1.0 and 10.0, scored by F1. The best value was C = 0.1 for BoW and C = 10.0 for TF-IDF.
-- Feedforward Neural Network: scikit-learn `MLPClassifier` with one hidden layer of 64 ReLU units, Adam optimizer, L2 regularization alpha = 0.001, learning rate = 0.001, batch size 32, and a maximum of 20 epochs. Early stopping uses validation accuracy with a patience setting of 3 and restores the best validation accuracy weights. The validation fraction is 0.10 and the random state is 42. The reported run completed six epochs.
+- Feedforward Neural Network: scikit-learn `MLPClassifier` with one hidden layer of 32 ReLU units, Adam optimizer, L2 regularization alpha = 0.004, learning rate = 0.001, batch size 128, and a maximum of 20 epochs. Early stopping uses validation accuracy with a patience setting of 3 and restores the best validation accuracy weights. The validation fraction is 0.10 and the random state is 42. The finalized run stopped after eight epochs.
 
 ## Results
 
@@ -127,17 +127,17 @@ All scores are on the 8,579-review held-out test set. Precision, recall and F1 a
 
 | Model | Accuracy | Precision | Recall | F1 | Training time |
 |---|---|---|---|---|---|
-| Naive Bayes (BoW) | 0.9193 | 0.9581 | 0.9460 | 0.9520 | 0.023 s |
-| Naive Bayes (TF-IDF) | 0.8875 | 0.8854 | 0.9960 | 0.9374 | 0.020 s |
-| Logistic Regression (BoW) | 0.9278 | 0.9396 | 0.9775 | 0.9582 | 0.159 s |
-| Logistic Regression (TF-IDF) | 0.9291 | 0.9442 | 0.9738 | 0.9588 | 0.124 s |
-| Feedforward NN (TF-IDF) | 0.9524 | 0.9651 | 0.9792 | 0.9721 | 190.50 s |
+| Naive Bayes (BoW) | 0.9193 | 0.9581 | 0.9460 | 0.9520 | 0.032305 s |
+| Naive Bayes (TF-IDF) | 0.8875 | 0.8854 | 0.9960 | 0.9374 | 0.037224 s |
+| Logistic Regression (BoW) | 0.9278 | 0.9396 | 0.9775 | 0.9582 | 0.1373 s |
+| Logistic Regression (TF-IDF) | 0.9291 | 0.9442 | 0.9738 | 0.9588 | 0.15365 s |
+| Feedforward NN (TF-IDF) | 0.9552 | 0.9657 | 0.9819 | 0.9738 | 37.77 s |
 
-Training times are the M3 report measurements. They measure model fitting only, excluding data loading, feature extraction, and hyperparameter tuning. Times vary depending on hardware and system workload.
+Training times are four-run averages of model fitting only, measured on one machine. They vary with background load and thermal throttling.
 
-The expected test metrics are also recorded in `data/model_metrics.csv`. Run `python -m scripts.check_model_metrics` before each deployment to compare the saved models against these reported values.
+The expected test metrics and confusion-matrix counts are also recorded in `data/model_metrics.csv`. Run `python -m scripts.check_model_metrics` before each deployment to compare the saved models against these reported values.
 
-The FNN achieves the highest test accuracy (95.24%) and positive sentiment F1 score (0.9721). It also correctly identifies 1,065 of 1,322 negative test reviews (80.56% negative recall).
+The FNN achieves the highest test accuracy (95.52%) and positive sentiment F1 score (0.9738). It correctly identifies 1,069 of 1,322 negative test reviews (80.86% negative recall).
 
 **Confusion matrices** (rows are actual, columns are predicted; order is negative, positive):
 
@@ -147,14 +147,14 @@ The FNN achieves the highest test accuracy (95.24%) and positive sentiment F1 sc
 | Naive Bayes (TF-IDF) | [[386, 936], [29, 7228]] |
 | Logistic Regression (BoW) | [[866, 456], [163, 7094]] |
 | Logistic Regression (TF-IDF) | [[904, 418], [190, 7067]] |
-| Feedforward NN (TF-IDF) | [[1065, 257], [151, 7106]] |
+| Feedforward NN (TF-IDF) | [[1069, 253], [131, 7126]] |
 
 **Known limitations**
 
 - Negative reviews are harder to catch than positive ones. Recall on negative reviews is about 0.81 for the FNN and 0.66 to 0.68 for Logistic Regression. Only about 16% of labeled reviews are negative, so overall accuracy alone does not fully describe performance.
 - Reviews with mixed sentiment and reviews that use negation were the main error patterns found in the Milestone 2 error analysis.
 - Naive Bayes with TF-IDF predicts almost every review as positive, so it misses most negative reviews.
-- The FNN requires longer training than the classical models. Its increasing validation loss suggests signs of overfitting, motivating further tuning in M4.
+- The FNN's increasing validation loss suggests signs of overfitting, despite its strong test metrics.
 
 ## Retraining the Models
 
@@ -162,22 +162,22 @@ Run all commands from the repository root, because the scripts use relative path
 
 - Naive Bayes: set `featureRep` at the top of `code/NBModel.py` to `"BoW"` or `"TF-IDF"`, then run `python code/NBModel.py`.
 - Logistic Regression: run `python code/LRModel.py 1` for BoW or `python code/LRModel.py 2` for TF-IDF.
-- Feedforward NN: run `python code/FNNModel.py`. It also writes `fnn_learning_curves.png`, which shows training loss and validation accuracy. Training duration varies by machine.
+- Feedforward NN: run `python code/FNNModel.py`. It uses the finalized 32-unit, alpha 0.004, batch-size 128, and 20,000-feature configuration, and writes `fnn_learning_curves.png`, which shows training loss and validation accuracy. Training duration varies by machine.
 Retrained files overwrite the corresponding files in `models/`. If you change how a model's input text is built, update the `MODELS` list in `app.py` to match.
 
 ### FNN Training and Validation Loss Experiment
 
-To reproduce the loss curves used in the M3 report, run:
+To train the finalized FNN and generate its training/validation loss curve, run:
 
 ```bash
 python code/FNNLossExperiment.py
 ```
 
-This separate experiment uses the same FNN configuration and accuracy based early stopping as `FNNModel.py`. It records validation cross entropy loss after each epoch and saves the training and validation loss graph as `fnn_loss_experiment.png`.
+The script uses the finalized FNN configuration, records validation cross entropy loss after each epoch, and saves the loss graph as `fnn_loss_experiment.png`. It also exports the FNN model and vectorizer used by the app. The final saved model stopped after eight epochs.
 
-The experiment does not overwrite the saved model or vectorizer when its `export` setting remains `"n"`. Keep this setting unchanged when reproducing the report graph. The script uses an internal scikit-learn method, so use the pinned scikit-learn version in `requirements.txt`.
+The script uses an internal scikit-learn method, so use the pinned scikit-learn version in `requirements.txt`. The saved FNN uses a tracked `MLPClassifier` subclass; the app and metrics checker define a compatible class so `joblib` can load the export.
 
-Training loss decreased while validation loss increased after the early epochs, suggesting signs of overfitting. Validation accuracy and validation loss measure different aspects of performance. Training loss also includes a regularization penalty, unlike the recorded validation loss. In M4, the team plans to investigate whether tuning regularization, network size, learning rate, and early stopping can reduce overfitting while maintaining or improving classification performance.
+Training loss decreased while validation loss increased after the early epochs, suggesting signs of overfitting. Validation accuracy and validation loss measure different aspects of performance. Training loss also includes a regularization penalty, unlike the recorded validation loss.
 
 ## Repository Structure
 

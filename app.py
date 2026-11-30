@@ -1,7 +1,14 @@
 from pathlib import Path
 
 import joblib
+import pandas as pd
 import streamlit as st
+from sklearn.neural_network import MLPClassifier
+
+
+class TrackedMLPClassifier(MLPClassifier):
+    pass
+
 
 st.set_page_config(
     page_title="Amazon Review Sentiment",
@@ -11,35 +18,35 @@ st.set_page_config(
 
 MODELS = [
     {
-        "label": "Naive Bayes",
+        "label": "Naive Bayes (BoW)",
         "key": "nb_bow",
         "family": "Naive Bayes",
         "representation": "Bag of Words",
         "summary_repeats": 2,
     },
     {
-        "label": "Naive Bayes",
+        "label": "Naive Bayes (TF-IDF)",
         "key": "nb_tfidf",
         "family": "Naive Bayes",
         "representation": "TF-IDF",
         "summary_repeats": 2,
     },
     {
-        "label": "Logistic Regression",
+        "label": "Logistic Regression (BoW)",
         "key": "lr_bow",
         "family": "Logistic Regression",
         "representation": "Bag of Words",
         "summary_repeats": 1,
     },
     {
-        "label": "Logistic Regression",
+        "label": "Logistic Regression (TF-IDF)",
         "key": "lr_tfidf",
         "family": "Logistic Regression",
         "representation": "TF-IDF",
         "summary_repeats": 1,
     },
     {
-        "label": "Feedforward Neural Network",
+        "label": "Feedforward NN (TF-IDF)",
         "key": "fnn_tfidf",
         "family": "Neural Network",
         "representation": "TF-IDF",
@@ -270,21 +277,85 @@ with predict_tab:
         st.info("Enter a review or choose a sample, then analyze its sentiment.")
 
 with comparison_tab:
-    st.subheader("Five saved models")
-    st.dataframe(
+    st.subheader("Held-out test metrics")
+    metrics_data = pd.read_csv(PROJECT_ROOT / "data" / "model_metrics.csv")
+    labels_by_key = {model["key"]: model["label"] for model in MODELS}
+    metrics_data["Model"] = metrics_data["model_key"].map(labels_by_key)
+    metrics_data["Training time"] = metrics_data["training_time_s"].map(
+        lambda value: f"{value:.3f} s" if pd.notna(value) else "Not recorded"
+    )
+    metrics_display = metrics_data[
         [
-            {
-                "Model family": model["family"],
-                "Feature representation": model["representation"],
-                "Summary repeats": model["summary_repeats"],
+            "Model",
+            "accuracy",
+            "precision",
+            "recall",
+            "f1",
+            "Training time",
+        ]
+    ].copy()
+    for metric in ("accuracy", "precision", "recall", "f1"):
+        metrics_display[metric] = metrics_display[metric].map(
+            lambda value: f"{value:.4f}"
+        )
+    st.dataframe(
+        metrics_display.rename(
+            columns={
+                "accuracy": "Accuracy",
+                "precision": "Precision",
+                "recall": "Recall",
+                "f1": "F1",
             }
-            for model in MODELS
-        ],
+        ),
         hide_index=True,
         width="stretch",
     )
     st.caption(
-        "Every model uses its own saved vectorizer and training-time summary format."
+        "Training times are Jayden's four-run averages. Their timing scope has "
+        "not been confirmed."
+    )
+
+    st.subheader("Metric comparison")
+    chart_data = metrics_data.set_index("Model")[
+        ["accuracy", "precision", "recall", "f1"]
+    ].rename(
+        columns={
+            "accuracy": "Accuracy",
+            "precision": "Precision",
+            "recall": "Recall",
+            "f1": "F1",
+        }
+    )
+    st.bar_chart(
+        chart_data,
+        y_label="Score",
+        height=360,
+        width="stretch",
+        sort=False,
+        stack=False,
+    )
+
+    st.subheader("Confusion matrices")
+    for model in MODELS:
+        row = metrics_data.loc[metrics_data["model_key"] == model["key"]].iloc[0]
+        with st.expander(model["label"]):
+            st.dataframe(
+                pd.DataFrame(
+                    [
+                        [int(row["tn"]), int(row["fp"])],
+                        [int(row["fn"]), int(row["tp"])],
+                    ],
+                    index=["Actual negative", "Actual positive"],
+                    columns=["Predicted negative", "Predicted positive"],
+                ),
+                width="stretch",
+            )
+
+    st.subheader("FNN training and validation loss")
+    st.image(
+        PROJECT_ROOT / "fnn_loss_experiment.png",
+        caption="Finalized FNN loss curve across training epochs.",
+        width="stretch",
     )
 
 with about_tab:
